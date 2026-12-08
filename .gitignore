@@ -1,0 +1,18 @@
+# Dependencies and generated output
+**/node_modules/
+frontend/dist/
+coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Runtime logs and operating-system files
+*.log
+backend/logs/
+Thumbs.db
+.DS_Store
