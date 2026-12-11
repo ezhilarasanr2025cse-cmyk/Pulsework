@@ -18,11 +18,32 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: true,
     methods: ["GET", "POST"],
   },
 });
 
+let mongoConnection;
+const connectToMongo = () => {
+  if (mongoose.connection.readyState === 1) return Promise.resolve();
+  if (!process.env.MONGO_URL) {
+    return Promise.reject(new Error("MONGO_URL must be configured."));
+  }
+  mongoConnection ??= mongoose.connect(process.env.MONGO_URL).catch((error) => {
+    mongoConnection = undefined;
+    throw error;
+  });
+  return mongoConnection;
+};
+
+io.use(async (_socket, next) => {
+  try {
+    await connectToMongo();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 io.use(socketAuth);
 const workspaceSocketHandler = workspaceHandler(io);
 app.set("workspaceHandler", workspaceSocketHandler);
@@ -91,6 +112,16 @@ app.use(
   }),
 );
 
+app.use(async (_req, res, next) => {
+  try {
+    await connectToMongo();
+    next();
+  } catch (error) {
+    logger.error("MongoDB connection failed", { error: error.message });
+    res.status(503).json({ message: "Database is unavailable." });
+  }
+});
+
 app.get("/api/health", (req, res) => {
   res.json({
     application: "PulseWorks AI",
@@ -110,15 +141,20 @@ app.get("/", (req, res) => {
   });
 });
 
-mongoose
-  .connect(process.env.MONGO_URL)
-  .then(() => {
-    logger.info("MongoDB connected", { database: mongoose.connection.name });
-    server.listen(3000, () => {
-      logger.info("API and Socket.IO server started", { url: "http://localhost:3000" });
+if (process.env.VERCEL !== "1") {
+  connectToMongo()
+    .then(() => {
+      logger.info("MongoDB connected", { database: mongoose.connection.name });
+      server.listen(Number(process.env.PORT) || 3000, () => {
+        logger.info("API and Socket.IO server started", {
+          url: `http://localhost:${Number(process.env.PORT) || 3000}`,
+        });
+      });
+    })
+    .catch((error) => {
+      logger.error("Could not start the application", { error: error.message });
+      process.exit(1);
     });
-  })
-  .catch((error) => {
-    logger.error("Could not start the application", { error: error.message });
-    process.exit(1);
-  });
+}
+
+export default server;
