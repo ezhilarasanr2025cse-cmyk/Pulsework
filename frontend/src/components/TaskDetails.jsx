@@ -20,7 +20,7 @@ const TaskDetails = () => {
     let current = true;
 
     api
-      .get(`http://localhost:3000/api/tasks/${taskId}`)
+      .get(`/api/tasks/${taskId}`)
       .then(({ data }) => {
         if (current) {
           setRequest({ taskId, task: data, error: "" });
@@ -105,7 +105,7 @@ const TaskDetails = () => {
         const formData = new FormData();
         formData.append("attachment", file);
         const { data } = await api.post(
-          `http://localhost:3000/api/tasks/${taskId}/attachments`,
+          `/api/tasks/${taskId}/attachments`,
           formData
         );
         setRequest((current) =>

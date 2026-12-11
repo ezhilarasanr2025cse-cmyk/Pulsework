@@ -24,12 +24,32 @@ const io = new Server(server, {
 });
 
 let mongoConnection;
+const getMongoUrl = () => {
+  if (process.env.MONGO_URL) return process.env.MONGO_URL;
+
+  const { MONGO_HOST, MONGO_ROOT_USERNAME, MONGO_ROOT_PASSWORD } = process.env;
+  if (!MONGO_HOST || !MONGO_ROOT_USERNAME || !MONGO_ROOT_PASSWORD) {
+    throw new Error(
+      "Set MONGO_URL or configure MONGO_HOST, MONGO_ROOT_USERNAME, and MONGO_ROOT_PASSWORD.",
+    );
+  }
+
+  const databaseName = process.env.MONGO_DB_NAME || "pulseworksai";
+  const username = encodeURIComponent(MONGO_ROOT_USERNAME);
+  const password = encodeURIComponent(MONGO_ROOT_PASSWORD);
+  const database = encodeURIComponent(databaseName);
+  return `mongodb://${username}:${password}@${MONGO_HOST}:27017/${database}?authSource=admin`;
+};
+
 const connectToMongo = () => {
   if (mongoose.connection.readyState === 1) return Promise.resolve();
-  if (!process.env.MONGO_URL) {
-    return Promise.reject(new Error("MONGO_URL must be configured."));
+  let mongoUrl;
+  try {
+    mongoUrl = getMongoUrl();
+  } catch (error) {
+    return Promise.reject(error);
   }
-  mongoConnection ??= mongoose.connect(process.env.MONGO_URL).catch((error) => {
+  mongoConnection ??= mongoose.connect(mongoUrl).catch((error) => {
     mongoConnection = undefined;
     throw error;
   });

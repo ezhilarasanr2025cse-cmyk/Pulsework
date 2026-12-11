@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router";
 import TaskForm from "./TaskForm";
 import { createWorkspaceSocket } from "../socket";
 
-const API_URL = "http://localhost:3000/api/tasks";
+const API_URL = "/api/tasks";
 const statusFilters = ["All", "To do", "In progress", "Done"];
 
 const Tasks = () => {

@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../api";
 import { useSearchParams } from "react-router";
 import UserForm from "./UserForm";
-
-const API_URL = "http://localhost:3000/api/users";
 
 const User = () => {
   const [searchParams] = useSearchParams();
@@ -15,8 +13,8 @@ const User = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    axios
-      .get(API_URL)
+    api
+      .get("/api/users")
       .then(({ data }) => setUsers(data))
       .catch((requestError) =>
         setError(
@@ -35,8 +33,8 @@ const User = () => {
   const handleSave = async (formData) => {
     try {
       if (editingUser) {
-        const { data } = await axios.put(
-          `${API_URL}/${editingUser.id}`,
+        const { data } = await api.put(
+          `/api/users/${editingUser.id}`,
           formData
         );
 
@@ -46,7 +44,7 @@ const User = () => {
           )
         );
       } else {
-        const { data } = await axios.post(API_URL, formData);
+        const { data } = await api.post("/api/users", formData);
         setUsers(data);
       }
 
@@ -62,7 +60,7 @@ const User = () => {
     if (!window.confirm(`Delete "${user.username}"?`)) return;
 
     try {
-      const { data } = await axios.delete(`${API_URL}/${user.id}`);
+      const { data } = await api.delete(`/api/users/${user.id}`);
       setUsers(data.users);
     } catch (requestError) {
       setError(

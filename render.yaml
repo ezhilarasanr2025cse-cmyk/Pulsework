@@ -1,0 +1,72 @@
+services:
+  - type: pserv
+    name: pulsework-mongodb
+    runtime: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./backend/Dockerfile.mongo
+    dockerContext: ./backend
+    envVars:
+      - key: MONGO_INITDB_ROOT_USERNAME
+        value: pulsework
+      - key: MONGO_INITDB_ROOT_PASSWORD
+        generateValue: true
+    disk:
+      name: mongo-data
+      mountPath: /data/db
+      sizeGB: 10
+
+  - type: web
+    name: pulsework-api
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm run start:render
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_HOST
+        fromService:
+          name: pulsework-mongodb
+          type: pserv
+          property: host
+      - key: MONGO_ROOT_USERNAME
+        fromService:
+          name: pulsework-mongodb
+          type: pserv
+          envVarKey: MONGO_INITDB_ROOT_USERNAME
+      - key: MONGO_ROOT_PASSWORD
+        fromService:
+          name: pulsework-mongodb
+          type: pserv
+          envVarKey: MONGO_INITDB_ROOT_PASSWORD
+      - key: MONGO_DB_NAME
+        value: pulseworksai
+      - key: JWT_SECRET
+        generateValue: true
+
+  - type: web
+    name: pulsework-frontend
+    runtime: static
+    region: oregon
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: pulsework-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_SOCKET_URL
+        fromService:
+          name: pulsework-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
